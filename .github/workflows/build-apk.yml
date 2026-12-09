@@ -45,25 +45,28 @@ jobs:
           path: |
             ~/.buildozer
             ~/.gradle
-          key: buildozer-v4-cmdline-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-v5-sdktools-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            buildozer-v4-cmdline-${{ runner.os }}-
+            buildozer-v5-sdktools-${{ runner.os }}-
 
-      - name: Install Android Command Line Tools & SDK packages
+      - name: Install Android SDK tools & packages
         run: |
           SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-          CMDLINE_DIR="$SDK_DIR/cmdline-tools"
+          CMDLINE_LATEST="$SDK_DIR/cmdline-tools/latest"
 
-          if [ ! -x "$CMDLINE_DIR/latest/bin/sdkmanager" ]; then
-            mkdir -p "$CMDLINE_DIR"
-            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
-            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
-            mv /tmp/cmdline-extract/cmdline-tools "$CMDLINE_DIR/latest"
-            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
-          fi
+          mkdir -p "$SDK_DIR/cmdline-tools" "$SDK_DIR/tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
+          rm -rf "$CMDLINE_LATEST"
+          mv /tmp/cmdline-extract/cmdline-tools "$CMDLINE_LATEST"
+          rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
 
-          yes | "$CMDLINE_DIR/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
-          "$CMDLINE_DIR/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" \
+          # Копируем bin и lib в tools/, так как buildozer ищет tools/bin/sdkmanager
+          cp -r "$CMDLINE_LATEST/bin" "$SDK_DIR/tools/"
+          cp -r "$CMDLINE_LATEST/lib" "$SDK_DIR/tools/"
+
+          yes | "$CMDLINE_LATEST/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
+          "$CMDLINE_LATEST/bin/sdkmanager" --sdk_root="$SDK_DIR" \
             "platform-tools" \
             "platforms;android-33" \
             "build-tools;33.0.2"
