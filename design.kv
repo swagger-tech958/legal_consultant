@@ -1,0 +1,314 @@
+#:import Window kivy.core.window.Window
+
+<MessageBubble>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: self.minimum_height
+    padding: [dp(12), dp(6)]
+
+    MDCard:
+        size_hint_x: 0.84
+        size_hint_y: None
+        height: content_box.height + dp(18)
+        pos_hint: {"right": 0.98} if root.is_user else {"x": 0.02}
+        md_bg_color: app.theme_cls.primary_color if root.is_user else (0.18, 0.20, 0.25, 1)
+        radius: [dp(16), dp(16), dp(4), dp(16)] if root.is_user else [dp(16), dp(16), dp(16), dp(4)]
+        padding: [dp(12), dp(9)]
+        elevation: 1
+
+        MDBoxLayout:
+            id: content_box
+            orientation: "vertical"
+            size_hint_y: None
+            height: self.minimum_height
+            spacing: dp(4)
+
+            MDLabel:
+                id: msg_label
+                text: root.text
+                theme_text_color: "Custom"
+                text_color: (1, 1, 1, 1)
+                size_hint_y: None
+                height: self.texture_size[1]
+                markup: True
+
+            # Кнопка копирования появляется только у ответов юриста
+            MDBoxLayout:
+                size_hint_y: None
+                height: dp(26) if not root.is_user else dp(0)
+                opacity: 1 if not root.is_user else 0
+                disabled: root.is_user
+
+                Widget:
+
+                MDIconButton:
+                    icon: "content-copy"
+                    icon_size: "16sp"
+                    theme_icon_color: "Custom"
+                    icon_color: 0.75, 0.78, 0.82, 1
+                    size_hint: None, None
+                    size: dp(28), dp(28)
+                    on_release: app.copy_text(root.text)
+
+<ChatHistoryItem>:
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(54)
+    padding: [dp(10), dp(4)]
+    spacing: dp(6)
+
+    MDCard:
+        md_bg_color: (0.24, 0.28, 0.34, 1) if root.is_active else (0.16, 0.17, 0.21, 1)
+        radius: [dp(10)]
+        padding: [dp(10), dp(4)]
+        on_release: app.switch_chat(root.chat_id)
+
+        MDBoxLayout:
+            orientation: "vertical"
+            pos_hint: {"center_y": 0.5}
+
+            MDLabel:
+                text: root.title
+                font_style: "Body2"
+                bold: root.is_active
+                shorten: True
+                shorten_from: "right"
+
+            MDLabel:
+                text: root.date_str
+                font_style: "Caption"
+                theme_text_color: "Hint"
+
+    MDIconButton:
+        icon: "delete-outline"
+        icon_size: "20sp"
+        theme_icon_color: "Custom"
+        icon_color: 0.8, 0.4, 0.4, 1
+        pos_hint: {"center_y": 0.5}
+        on_release: app.delete_chat(root.chat_id)
+
+MDScreen:
+    MDNavigationLayout:
+        MDScreenManager:
+            MDScreen:
+                MDBoxLayout:
+                    orientation: "vertical"
+
+                    # Верхняя панель приложения с кнопкой меню чатов слева
+                    MDTopAppBar:
+                        title: "Юридический консультант"
+                        elevation: 2
+                        md_bg_color: app.theme_cls.primary_dark
+                        specific_text_color: 1, 1, 1, 1
+                        left_action_items: [["menu", lambda x: nav_drawer.set_state("open"), "История чатов"]]
+                        right_action_items: [["plus-box-outline", lambda x: app.create_new_chat(), "Новый чат"]]
+
+                    # Переключатель вкладок (Нижнее меню)
+                    MDBottomNavigation:
+                        panel_color: 0.12, 0.13, 0.16, 1
+                        text_color_active: app.theme_cls.primary_light
+
+                        # ВКЛАДКА 1: ЧАТ С ИИ-ЮРИСТОМ
+                        MDBottomNavigationItem:
+                            name: "screen_chat"
+                            text: "ИИ-Юрист"
+                            icon: "scale-balance"
+
+                            MDBoxLayout:
+                                orientation: "vertical"
+
+                                MDScrollView:
+                                    id: chat_scroll
+                                    do_scroll_x: False
+
+                                    MDBoxLayout:
+                                        id: chat_history
+                                        orientation: "vertical"
+                                        size_hint_y: None
+                                        height: self.minimum_height
+                                        padding: [dp(8), dp(12)]
+                                        spacing: dp(6)
+
+                                MDLabel:
+                                    id: status_label
+                                    text: ""
+                                    font_style: "Caption"
+                                    theme_text_color: "Hint"
+                                    halign: "center"
+                                    size_hint_y: None
+                                    height: dp(20) if self.text else dp(0)
+
+                                # Аккуратная панель ввода текста (растет вверх без искажения рамки)
+                                MDBoxLayout:
+                                    size_hint_y: None
+                                    height: self.minimum_height
+                                    padding: [dp(10), dp(8)]
+                                    spacing: dp(8)
+                                    md_bg_color: 0.12, 0.13, 0.16, 1
+
+                                    MDCard:
+                                        size_hint_y: None
+                                        height: user_input.height + dp(8)
+                                        radius: [dp(20)]
+                                        md_bg_color: 0.18, 0.20, 0.25, 1
+                                        padding: [dp(14), dp(4)]
+                                        elevation: 0
+
+                                        TextInput:
+                                            id: user_input
+                                            hint_text: "Опишите спорную ситуацию..."
+                                            hint_text_color: 0.55, 0.58, 0.65, 1
+                                            foreground_color: 1, 1, 1, 1
+                                            cursor_color: 1, 1, 1, 1
+                                            background_color: 0, 0, 0, 0
+                                            font_size: "15sp"
+                                            multiline: True
+                                            size_hint_y: None
+                                            height: min(max(self.minimum_height, dp(36)), dp(130))
+
+                                    MDIconButton:
+                                        icon: "send"
+                                        theme_icon_color: "Custom"
+                                        icon_color: 1, 1, 1, 1
+                                        md_bg_color: app.theme_cls.primary_color
+                                        pos_hint: {"center_y": 0.5}
+                                        on_release: app.send_message()
+
+                        # ВКЛАДКА 2: ЭКСТРЕННЫЕ SOS-ПАМЯТКИ (Загружаются из JSON)
+                        MDBottomNavigationItem:
+                            name: "screen_sos"
+                            text: "SOS-ситуации"
+                            icon: "alert-circle-outline"
+
+                            MDScrollView:
+                                MDBoxLayout:
+                                    id: sos_list
+                                    orientation: "vertical"
+                                    size_hint_y: None
+                                    height: self.minimum_height
+                                    padding: dp(16)
+                                    spacing: dp(12)
+
+                                    MDLabel:
+                                        text: "Быстрые шпаргалки (без интернета)"
+                                        font_style: "H6"
+                                        size_hint_y: None
+                                        height: dp(36)
+
+                        # ВКЛАДКА 3: ГЕНЕРАТОР ПРЕТЕНЗИЙ
+                        MDBottomNavigationItem:
+                            name: "screen_docs"
+                            text: "Претензия"
+                            icon: "file-document-edit-outline"
+
+                            MDBoxLayout:
+                                orientation: "vertical"
+                                padding: dp(14)
+                                spacing: dp(10)
+
+                                MDLabel:
+                                    text: "Конструктор досудебной претензии"
+                                    font_style: "H6"
+                                    size_hint_y: None
+                                    height: dp(32)
+
+                                MDTextField:
+                                    id: doc_sender
+                                    hint_text: "От кого (Ваше ФИО)"
+                                    mode: "rectangle"
+                                    size_hint_y: None
+                                    height: dp(52)
+
+                                MDTextField:
+                                    id: doc_recipient
+                                    hint_text: "Кому (ИП / ООО / ФИО)"
+                                    mode: "rectangle"
+                                    size_hint_y: None
+                                    height: dp(52)
+
+                                MDBoxLayout:
+                                    size_hint_y: None
+                                    height: dp(38)
+                                    spacing: dp(8)
+
+                                    MDRaisedButton:
+                                        id: btn_type_zpp
+                                        text: "ЗоЗПП"
+                                        on_release: app.set_claim_type("zpp")
+
+                                    MDFlatButton:
+                                        id: btn_type_gk
+                                        text: "Договор / ГК РФ"
+                                        on_release: app.set_claim_type("gk")
+
+                                    MDFlatButton:
+                                        id: btn_type_rent
+                                        text: "Аренда"
+                                        on_release: app.set_claim_type("rent")
+
+                                MDTextField:
+                                    id: doc_issue
+                                    hint_text: "Суть нарушения и сумма требований"
+                                    mode: "rectangle"
+                                    multiline: True
+                                    size_hint_y: None
+                                    height: dp(96)
+
+                                MDBoxLayout:
+                                    size_hint_y: None
+                                    height: dp(42)
+                                    spacing: dp(10)
+
+                                    MDRaisedButton:
+                                        text: "Сформировать"
+                                        on_release: app.generate_claim()
+
+                                    MDFlatButton:
+                                        text: "Скопировать"
+                                        on_release: app.copy_text(doc_result.text)
+
+                                MDCard:
+                                    orientation: "vertical"
+                                    padding: dp(10)
+                                    radius: [dp(12)]
+                                    md_bg_color: 0.18, 0.20, 0.25, 1
+
+                                    MDScrollView:
+                                        MDLabel:
+                                            id: doc_result
+                                            text: "Заполните поля и нажмите «Сформировать»..."
+                                            size_hint_y: None
+                                            height: self.texture_size[1]
+                                            theme_text_color: "Secondary"
+
+        # ВЫДВИЖНОЕ МЕНЮ ИСТОРИИ ЧАТОВ (Слева)
+        MDNavigationDrawer:
+            id: nav_drawer
+            radius: (0, 16, 16, 0)
+            md_bg_color: 0.12, 0.13, 0.16, 1
+
+            MDBoxLayout:
+                orientation: "vertical"
+                padding: dp(12)
+                spacing: dp(10)
+
+                MDLabel:
+                    text: "История консультаций"
+                    font_style: "H6"
+                    size_hint_y: None
+                    height: dp(36)
+
+                MDRaisedButton:
+                    text: "+ Новый диалог"
+                    size_hint_x: 1
+                    on_release:
+                        app.create_new_chat()
+                        nav_drawer.set_state("close")
+
+                MDScrollView:
+                    MDBoxLayout:
+                        id: chats_drawer_list
+                        orientation: "vertical"
+                        size_hint_y: None
+                        height: self.minimum_height
+                        spacing: dp(6)
