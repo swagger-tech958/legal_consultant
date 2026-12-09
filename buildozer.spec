@@ -56,18 +56,15 @@ android.api = 33
 # (int) Minimum API your APK will support.
 android.minapi = 21
 
-# (int) Android SDK version to use
-android.sdk = 33
-
-# (str) Android NDK version to use
-#android.ndk = 25b
-
 # (int) Android NDK API to use. This is the minimum API you want your APP to support,
 # default is same as android.minapi
 android.ndk_api = 21
 
 # (str) Android build-tools version to use
 android.build_tools_version = 33.0.2
+
+# (bool) Automatically accept Android SDK licenses
+android.accept_sdk_license = True
 
 # (bool) Use --private data storage (True) or --dir public storage (False)
 android.private_storage = True
